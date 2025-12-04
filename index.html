@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiveM 服务端文件汉化工具</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        dark: '#1E293B',
+                        darker: '#0F172A',
+                        light: '#F8FAFC',
+                        accent: '#F59E0B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    },
+                    boxShadow: {
+                        'glow': '0 0 10px rgba(59, 130, 246, 0.5)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .glass {
+                background: rgba(30, 41, 59, 0.7);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .glass-light {
+                background: rgba(248, 250, 252, 0.7);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(0, 0, 0, 0.1);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+            .scrollbar-thin {
+                scrollbar-width: thin;
+            }
+            .scrollbar-thin::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-track {
+                background: rgba(15, 23, 42, 0.1);
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb {
+                background: rgba(59, 130, 246, 0.5);
+                border-radius: 3px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+                background: rgba(59, 130, 246, 0.8);
+            }
+        }
+    </style>
+</head>
+<body class="bg-darker text-light min-h-screen flex flex-col">
+    <!-- 顶部导航栏 -->
+    <header class="bg-dark border-b border-gray-700 shadow-md">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-code text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold">FiveM 服务端文件汉化工具</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-700 transition-all-300">
+                    <i class="fa fa-moon-o"></i>
+                </button>
+                <button id="help-btn" class="p-2 rounded-full hover:bg-gray-700 transition-all-300">
+                    <i class="fa fa-question-circle"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="flex-1 flex flex-col md:flex-row">
+        <!-- 左侧文件浏览器 -->
+        <aside class="w-full md:w-1/4 bg-dark border-r border-gray-700 flex flex-col">
+            <div class="p-4 border-b border-gray-700">
+                <h2 class="text-lg font-semibold mb-3">文件浏览器</h2>
+                <div class="flex space-x-2">
+                    <button id="select-folder" class="flex-1 bg-primary hover:bg-blue-600 text-white py-2 px-3 rounded-md flex items-center justify-center space-x-1 transition-all-300">
+                        <i class="fa fa-folder-open"></i>
+                        <span>选择文件夹</span>
+                    </button>
+                    <button id="select-file" class="flex-1 bg-secondary hover:bg-green-600 text-white py-2 px-3 rounded-md flex items-center justify-center space-x-1 transition-all-300">
+                        <i class="fa fa-file-text-o"></i>
+                        <span>选择文件</span>
+                    </button>
+                </div>
+                <input type="file" id="file-input" class="hidden" webkitdirectory directory multiple />
+                <input type="file" id="single-file-input" class="hidden" />
+            </div>
+            
+            <div class="p-4 border-b border-gray-700">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-medium">已选择的文件</h3>
+                    <span id="file-count" class="bg-gray-700 text-xs px-2 py-1 rounded-full">0</span>
+                </div>
+                <div class="relative">
+                    <input type="text" id="file-search" placeholder="搜索文件..." class="w-full bg-gray-800 border border-gray-700 rounded-md py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                    <i class="fa fa-search absolute right-3 top-2.5 text-gray-400"></i>
+                </div>
+            </div>
+            
+            <div id="file-list" class="flex-1 overflow-y-auto scrollbar-thin p-4">
+                <div class="text-gray-400 text-center py-8">
+                    <i class="fa fa-folder-open-o text-4xl mb-3"></i>
+                    <p>请选择文件或文件夹</p>
+                </div>
+            </div>
+            
+            <div class="p-4 border-t border-gray-700">
+                <button id="process-files" class="w-full bg-accent hover:bg-yellow-600 text-white py-2 px-4 rounded-md flex items-center justify-center space-x-2 transition-all-300">
+                    <i class="fa fa-language"></i>
+                    <span>开始汉化选中文件</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- 右侧代码编辑与预览区域 -->
+        <section class="flex-1 flex flex-col">
+            <!-- 顶部工具栏 -->
+            <div class="bg-dark border-b border-gray-700 p-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <h2 id="current-file-name" class="text-lg font-semibold truncate max-w-md">未选择文件</h2>
+                        <div class="flex items-center space-x-2">
+                            <button id="save-file" class="bg-secondary hover:bg-green-600 text-white py-1 px-3 rounded-md text-sm flex items-center space-x-1 transition-all-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa fa-save"></i>
+                                <span>保存</span>
+                            </button>
+                            <button id="revert-file" class="bg-gray-700 hover:bg-gray-600 text-white py-1 px-3 rounded-md text-sm flex items-center space-x-1 transition-all-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa fa-undo"></i>
+                                <span>还原</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-center space-x-2">
+                            <label for="translation-mode" class="text-sm text-gray-300">翻译模式:</label>
+                            <select id="translation-mode" class="bg-gray-800 border border-gray-700 rounded-md py-1 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="auto">自动翻译</option>
+                                <option value="manual">手动编辑</option>
+                            </select>
+                        </div>
+                        <button id="toggle-preview" class="bg-gray-700 hover:bg-gray-600 text-white py-1 px-3 rounded-md text-sm flex items-center space-x-1 transition-all-300">
+                            <i class="fa fa-columns"></i>
+                            <span>预览模式</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 代码编辑区域 -->
+            <div id="editor-container" class="flex-1 flex">
+                <!-- 原始代码 -->
+                <div id="original-code" class="w-full md:w-1/2 h-full flex flex-col border-r border-gray-700">
+                    <div class="bg-gray-800 px-4 py-2 border-b border-gray-700 flex items-center justify-between">
+                        <h3 class="font-medium">原始代码</h3>
+                        <div class="flex items-center space-x-2">
+                            <button id="copy-original" class="text-gray-400 hover:text-white p-1 rounded transition-all-300">
+                                <i class="fa fa-copy"></i>
+                            </button>
+                            <button id="expand-original" class="text-gray-400 hover:text-white p-1 rounded transition-all-300">
+                                <i class="fa fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <pre id="original-pre" class="flex-1 overflow-auto scrollbar-thin p-4 bg-gray-900 font-mono text-sm whitespace-pre"></pre>
+                </div>
+                
+                <!-- 汉化后的代码 -->
+                <div id="translated-code" class="w-full md:w-1/2 h-full flex flex-col">
+                    <div class="bg-gray-800 px-4 py-2 border-b border-gray-700 flex items-center justify-between">
+                        <h3 class="font-medium">汉化代码</h3>
+                        <div class="flex items-center space-x-2">
+                            <button id="copy-translated" class="text-gray-400 hover:text-white p-1 rounded transition-all-300">
+                                <i class="fa fa-copy"></i>
+                            </button>
+                            <button id="expand-translated" class="text-gray-400 hover:text-white p-1 rounded transition-all-300">
+                                <i class="fa fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <pre id="translated-pre" class="flex-1 overflow-auto scrollbar-thin p-4 bg-gray-900 font-mono text-sm whitespace-pre"></pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 底部状态栏 -->
+    <footer class="bg-dark border-t border-gray-700 py-2 px-4">
+        <div class="container mx-auto flex items-center justify-between text-sm text-gray-400">
+            <div id="status-message">就绪</div>
+            <div id="progress-container" class="hidden flex-1 max-w-md mx-4">
+                <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-primary" style="width: 0%"></div>
+                </div>
+                <div id="progress-text" class="text-xs mt-1 text-right">0%</div>
+            </div>
+            <div id="file-stats">0 个文件已处理</div>
+        </div>
+    </footer>
+
+    <!-- 帮助模态框 -->
+    <div id="help-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-dark rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="border-b border-gray-700 p-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">使用帮助</h2>
+                <button id="close-help" class="text-gray-400 hover:text-white">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <h3 class="text-lg font-semibold mb-2">基本操作</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>点击"选择文件夹"或"选择文件"按钮添加需要汉化的文件</li>
+                        <li>在文件列表中选择文件进行查看和编辑</li>
+                        <li>选择翻译模式（自动翻译或手动编辑）</li>
+                        <li>点击"开始汉化选中文件"按钮批量处理所有选中的文件</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2">支持的文件类型</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Lua 文件 (.lua)</li>
+                        <li>JavaScript 文件 (.js)</li>
+                        <li>JSON 配置文件 (.json)</li>
+                        <li>HTML 文件 (.html)</li>
+                        <li>CSS 文件 (.css)</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2">翻译模式说明</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>自动翻译</strong>：系统会自动识别代码中的字符串和注释，并进行翻译</li>
+                        <li><strong>手动编辑</strong>：您可以手动编辑汉化后的代码</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2">快捷键</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><kbd class="bg-gray-700 px-2 py-1 rounded">Ctrl + S</kbd> - 保存当前文件</li>
+                        <li><kbd class="bg-gray-700 px-2 py-1 rounded">Ctrl + Z</kbd> - 还原当前文件</li>
+                        <li><kbd class="bg-gray-700 px-2 py-1 rounded">Ctrl + D</kbd> - 切换预览模式</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 p-4 bg-gray-800">
+                <button id="close-help-btn" class="w-full bg-primary hover:bg-blue-600 text-white py-2 rounded-md transition-all-300">
+                    我知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 处理完成模态框 -->
+    <div id="complete-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-dark rounded-lg shadow-xl max-w-md w-full">
+            <div class="border-b border-gray-700 p-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">处理完成</h2>
+                <button id="close-complete" class="text-gray-400 hover:text-white">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="flex items-center justify-center mb-4">
+                    <div class="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
+                        <i class="fa fa-check text-white text-2xl"></i>
+                    </div>
+                </div>
+                <p class="text-center mb-4">已成功处理 <span id="completed-count" class="font-semibold">0</span> 个文件</p>
+                <div class="space-y-2 mb-4">
+                    <div class="flex items-center justify-between">
+                        <span>成功:</span>
+                        <span id="success-count" class="text-green-500">0</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>失败:</span>
+                        <span id="failed-count" class="text-red-500">0</span>
+                    </div>
+                </div>
+                <div id="error-list" class="hidden bg-red-900 bg-opacity-30 border border-red-700 rounded-md p-3 text-sm text-red-300 max-h-40 overflow-y-auto mb-4">
+                    <h4 class="font-semibold mb-1">错误详情:</h4>
+                    <ul class="list-disc pl-4 space-y-1" id="error-items"></ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 p-4 bg-gray-800 flex space-x-2">
+                <button id="save-all" class="flex-1 bg-secondary hover:bg-green-600 text-white py-2 rounded-md transition-all-300">
+                    保存所有文件
+                </button>
+                <button id="close-complete-btn" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-md transition-all-300">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要 JavaScript -->
+    <script>
+        // 全局变量
+        const appState = {
+            files: [],
+            currentFile: null,
+            originalContent: '',
+            translatedContent: '',
+            isPreviewMode: false,
+            isDarkMode: true,
+            processingStats: {
+                total: 0,
+                success: 0,
+                failed: 0,
+                errors: []
+            }
+        };
+
+        // 文件类型支持
+        const supportedFileTypes = [
+            '.lua', '.js', '.json', '.html', '.css', '.xml', '.ini', '.cfg'
+        ];
+
+        // 正则表达式模式，用于匹配不同类型文件中的字符串和注释
+        const patterns = {
+            lua: {
+                strings: [
+                    /"((?:\\"|[^"])*)"/g,       // 双引号字符串
+                    /'((?:\\'|[^'])*)'/g,       // 单引号字符串
+                    /\[\[((?:.|\n)*?)\]\]/g     // 长字符串
+                ],
+                comments: [
+                    /--\[\[((?:.|\n)*?)\]\]/g,  // 长注释
+                    /--.*$/gm                   // 单行注释
+                ]
+            },
+            js: {
+                strings: [
+                    /"((?:\\"|[^"])*)"/g,       // 双引号字符串
+                    /'((?:\\'|[^'])*)'/g,       // 单引号字符串
+                    /`((?:\\`|[^`])*)`/g,       // 模板字符串
+                    /\/\*((?:.|\n)*?)\*\//g     // 多行注释
+                ],
+                comments: [
+                    /\/\/.*$/gm                  // 单行注释
+                ]
+            },
+            json: {
+                strings: [
+                    /"((?:\\"|[^"])*)":/g,       // JSON键
+                    /:\s*"((?:\\"|[^"])*)"/g     // JSON值
+                ]
+            },
+            html: {
+                strings: [
+                    />([^<]+)</g,                // HTML标签内容
+                    /"((?:\\"|[^"])*)"/g         // HTML属性值
+                ],
+                comments: [
+                    /<!--((?:.|\n)*?)-->/g       // HTML注释
+                ]
+            },
+            css: {
+                strings: [
+                    /"((?:\\"|[^"])*)"/g,        // 双引号字符串
+                    /'((?:\\'|[^'])*)'/g,        // 单引号字符串
+                    /\/\*((?:.|\n)*?)\*\//g      // CSS注释
+                ]
+            }
+        };
+
+        // DOM 元素
+        const elements = {
+            fileInput: document.getElementById('file-input'),
+            singleFileInput: document.getElementById('single-file-input'),
+            selectFolder: document.getElementById('select-folder'),
+            selectFile: document.getElementById('select-file'),
+            fileList: document.getElementById('file-list'),
+            fileCount: document.getElementById('file-count'),
+            fileSearch: document.getElementById('file-search'),
+            processFiles: document.getElementById('process-files'),
+            currentFileName: document.getElementById('current-file-name'),
+            saveFile: document.getElementById('save-file'),
+            revertFile: document.getElementById('revert-file'),
+            translationMode: document.getElementById('translation-mode'),
+            togglePreview: document.getElementById('toggle-preview'),
+            originalPre: document.getElementById('original-pre'),
+            translatedPre: document.getElementById('translated-pre'),
+            copyOriginal: document.getElementById('copy-original'),
+            copyTranslated: document.getElementById('copy-translated'),
+            expandOriginal: document.getElementById('expand-original'),
+            expandTranslated: document.getElementById('expand-translated'),
+            statusMessage: document.getElementById('status-message'),
+            progressContainer: document.getElementById('progress-container'),
+            progressBar: document.getElementById('progress-bar'),
+            progressText: document.getElementById('progress-text'),
+            fileStats: document.getElementById('file-stats'),
+            themeToggle: document.getElementById('theme-toggle'),
+            helpBtn: document.getElementById('help-btn'),
+            helpModal: document.getElementById('help-modal'),
+            closeHelp: document.getElementById('close-help'),
+            closeHelpBtn: document.getElementById('close-help-btn'),
+            completeModal: document.getElementById('complete-modal'),
+            closeComplete: document.getElementById('close-complete'),
+            closeCompleteBtn: document.getElementById('close-complete-btn'),
+            completedCount: document.getElementById('completed-count'),
+            successCount: document.getElementById('success-count'),
+            failedCount: document.getElementById('failed-count'),
+            errorList: document.getElementById('error-list'),
+            errorItems: document.getElementById('error-items'),
+            saveAll: document.getElementById('save-all')
+        };
+
+        // 初始化应用
+        function initApp() {
+            bindEvents();
+            updateFileList();
+            updateUIState();
+        }
+
+        // 绑定事件监听器
+        function bindEvents() {
+            // 文件选择
+            elements.selectFolder.addEventListener('click', () => {
+                elements.fileInput.click();
+            });
+
+            elements.selectFile.addEventListener('click', () => {
+                elements.singleFileInput.click();
+            });
+
+            elements.fileInput.addEventListener('change', handleFileSelect);
+            elements.singleFileInput.addEventListener('change', handleSingleFileSelect);
+
+            // 文件搜索
+            elements.fileSearch.addEventListener('input', filterFiles);
+
+            // 处理文件
+            elements.processFiles.addEventListener('click', processSelectedFiles);
+
+            // 文件操作
+            elements.saveFile.addEventListener('click', saveCurrentFile);
+            elements.revertFile.addEventListener('click', revertCurrentFile);
+            elements.translationMode.addEventListener('change', handleTranslationModeChange);
+            elements.togglePreview.addEventListener('click', togglePreviewMode);
+
+            // 复制和展开
+            elements.copyOriginal.addEventListener('click', () => copyToClipboard(elements.originalPre.textContent));
+            elements.copyTranslated.addEventListener('click', () => copyToClipboard(elements.translatedPre.textContent));
+            elements.expandOriginal.addEventListener('click', () => expandPanel('original'));
+            elements.expandTranslated.addEventListener('click', () => expandPanel('translated'));
+
+            // 主题切换
+            elements.themeToggle.addEventListener('click', toggleTheme);
+
+            // 帮助模态框
+            elements.helpBtn.addEventListener('click', () => {
+                elements.helpModal.classList.remove('hidden');
+            });
+
+            elements.closeHelp.addEventListener('click', () => {
+                elements.helpModal.classList.add('hidden');
+            });
+
+            elements.closeHelpBtn.addEventListener('click', () => {
+                elements.helpModal.classList.add('hidden');
+            });
+
+            // 完成模态框
+            elements.closeComplete.addEventListener('click', () => {
+                elements.completeModal.classList.add('hidden');
+            });
+
+            elements.closeCompleteBtn.addEventListener('click', () => {
+                elements.completeModal.classList.add('hidden');
+            });
+
+            elements.saveAll.addEventListener('click', saveAllFiles);
+
+            // 键盘快捷键
+            document.addEventListener('keydown', handleKeydown);
+        }
+
+        // 处理文件夹选择
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            if (files.length === 0) return;
+
+            // 过滤支持的文件类型
+            const validFiles = files.filter(file => {
+                const extension = getFileExtension(file.name);
+                return supportedFileTypes.includes(extension);
+            });
+
+            if (validFiles.length === 0) {
+                showStatus('未找到支持的文件类型', 'warning');
+                return;
+            }
+
+            // 添加文件到应用状态
+            appState.files = [...new Set([...appState.files, ...validFiles])];
+            updateFileList();
+            updateUIState();
+            showStatus(`已添加 ${validFiles.length} 个文件`, 'success');
+        }
+
+        // 处理单个文件选择
+        function handleSingleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const extension = getFileExtension(file.name);
+            if (!supportedFileTypes.includes(extension)) {
+                showStatus('不支持的文件类型', 'error');
+                return;
+            }
+
+            // 添加文件到应用状态
+            if (!appState.files.some(f => f.name === file.name && f.lastModified === file.lastModified)) {
+                appState.files.push(file);
+                updateFileList();
+                updateUIState();
+                showStatus(`已添加文件: ${file.name}`, 'success');
+            }
+
+            // 自动选择并加载该文件
+            selectFile(file);
+        }
+
+        // 获取文件扩展名
+        function getFileExtension(filename) {
+            return filename.substring(filename.lastIndexOf('.')).toLowerCase();
+        }
+
+        // 获取文件类型
+        function getFileType(filename) {
+            const extension = getFileExtension(filename);
+            switch (extension) {
+                case '.lua': return 'lua';
+                case '.js': return 'js';
+                case '.json': return 'json';
+                case '.html': return 'html';
+                case '.css': return 'css';
+                default: return 'js'; // 默认使用JS规则
+            }
+        }
+
+        // 更新文件列表
+        function updateFileList() {
+            elements.fileList.innerHTML = '';
+            elements.fileCount.textContent = appState.files.length;
+
+            if (appState.files.length === 0) {
+                elements.fileList.innerHTML = `
+                    <div class="text-gray-400 text-center py-8">
+                        <i class="fa fa-folder-open-o text-4xl mb-3"></i>
+                        <p>请选择文件或文件夹</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const fileListContainer = document.createElement('div');
+            fileListContainer.className = 'space-y-1';
+
+            appState.files.forEach(file => {
+                const fileItem = document.createElement('div');
+                fileItem.className = `flex items-center justify-between p-2 rounded-md cursor-pointer ${appState.currentFile === file ? 'bg-primary bg-opacity-20 border-l-2 border-primary' : 'hover:bg-gray-800'}`;
+                
+                const fileIcon = getFileIcon(file.name);
+                const fileName = truncateText(file.name, 30);
+                
+                fileItem.innerHTML = `
+                    <div class="flex items-center space-x-2 flex-1 min-w-0">
+                        <i class="fa ${fileIcon} text-gray-400"></i>
+                        <span class="text-sm truncate" title="${file.name}">${fileName}</span>
+                    </div>
+                    <div class="flex items-center space-x-1">
+                        <button class="delete-file p-1 text-gray-400 hover:text-red-500 rounded transition-all-300" data-index="${appState.files.indexOf(file)}">
+                            <i class="fa fa-trash-o"></i>
+                        </button>
+                    </div>
+                `;
+
+                // 选择文件
+                fileItem.addEventListener('click', (e) => {
+                    if (!e.target.closest('.delete-file')) {
+                        selectFile(file);
+                    }
+                });
+
+                // 删除文件
+                const deleteBtn = fileItem.querySelector('.delete-file');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const index = parseInt(deleteBtn.dataset.index);
+                    appState.files.splice(index, 1);
+                    
+                    // 如果删除的是当前选中的文件，清除当前文件
+                    if (appState.currentFile === file) {
+                        appState.currentFile = null;
+                        appState.originalContent = '';
+                        appState.translatedContent = '';
+                        updateEditorContent();
+                    }
+                    
+                    updateFileList();
+                    updateUIState();
+                    showStatus(`已移除文件: ${file.name}`, 'info');
+                });
+
+                fileListContainer.appendChild(fileItem);
+            });
+
+            elements.fileList.appendChild(fileListContainer);
+        }
+
+        // 获取文件图标
+        function getFileIcon(filename) {
+            const extension = getFileExtension(filename);
+            switch (extension) {
+                case '.lua': return 'fa-file-code-o';
+                case '.js': return 'fa-file-code-o';
+                case '.json': return 'fa-file-text-o';
+                case '.html': return 'fa-file-text-o';
+                case '.css': return 'fa-file-text-o';
+                case '.xml': return 'fa-file-text-o';
+                case '.ini': return 'fa-file-text-o';
+                case '.cfg': return 'fa-file-text-o';
+                default: return 'fa-file-o';
+            }
+        }
+
+        // 截断文本
+        function truncateText(text, maxLength) {
+            if (text.length <= maxLength) return text;
+            return text.substring(0, maxLength - 3) + '...';
+        }
+
+        // 选择文件
+        function selectFile(file) {
+            appState.currentFile = file;
+            elements.currentFileName.textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                appState.originalContent = e.target.result;
+                appState.translatedContent = appState.originalContent; // 初始化为原始内容
+                
+                updateEditorContent();
+                updateUIState();
+                
+                // 如果翻译模式是自动，自动进行翻译
+                if (elements.translationMode.value === 'auto') {
+                    translateCurrentFile();
+                }
+                
+                showStatus(`已加载文件: ${file.name}`, 'info');
+            };
+            reader.readAsText(file);
+            
+            // 更新文件列表中的选中状态
+            updateFileList();
+        }
+
+        // 更新编辑器内容
+        function updateEditorContent() {
+            elements.originalPre.textContent = appState.originalContent;
+            elements.translatedPre.textContent = appState.translatedContent;
+            
+            // 应用语法高亮（简单版）
+            applySyntaxHighlighting();
+        }
+
+        // 应用简单的语法高亮
+        function applySyntaxHighlighting() {
+            if (!appState.currentFile) return;
+            
+            const fileType = getFileType(appState.currentFile.name);
+            const originalCode = elements.originalPre.textContent;
+            const translatedCode = elements.translatedPre.textContent;
+            
+            // 简单的语法高亮实现
+            elements.originalPre.innerHTML = highlightSyntax(originalCode, fileType);
+            elements.translatedPre.innerHTML = highlightSyntax(translatedCode, fileType);
+        }
+
+        // 简单的语法高亮函数
+        function highlightSyntax(code, fileType) {
+            // 转义HTML字符
+            let highlighted = code
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            
+            // 根据文件类型应用不同的高亮规则
+            switch (fileType) {
+                case 'lua':
+                    // 关键字
+                    const luaKeywords = ['and', 'break', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function', 'if', 'in', 'local', 'nil', 'not', 'or', 'repeat', 'return', 'then', 'true', 'until', 'while'];
+                    luaKeywords.forEach(keyword => {
+                        const regex = new RegExp(`\\b${keyword}\\b`, 'g');
+                        highlighted = highlighted.replace(regex, `<span class="text-purple-400">${keyword}</span>`);
+                    });
+                    
+                    // 字符串
+                    highlighted = highlighted.replace(/"((?:\\"|[^"])*)"/g, '<span class="text-green-400">"$1"</span>');
+                    highlighted = highlighted.replace(/'((?:\\'|[^'])*)'/g, '<span class="text-green-400">\'$1\'</span>');
+                    highlighted = highlighted.replace(/\[\[((?:.|\n)*?)\]\]/g, '<span class="text-green-400">[[</span><span class="text-green-300">$1</span><span class="text-green-400">]]</span>');
+                    
+                    // 注释
+                    highlighted = highlighted.replace(/--\[\[((?:.|\n)*?)\]\]/g, '<span class="text-gray-500">--[[$1]]</span>');
+                    highlighted = highlighted.replace(/--.*$/gm, '<span class="text-gray-500">$&</span>');
+                    break;
+                    
+                case 'js':
+                    // 关键字
+                    const jsKeywords = ['abstract', 'arguments', 'await', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do', 'double', 'else', 'enum', 'eval', 'export', 'extends', 'false', 'final', 'finally', 'float', 'for', 'function', 'goto', 'if', 'implements', 'import', 'in', 'instanceof', 'int', 'interface', 'let', 'long', 'native', 'new', 'null', 'package', 'private', 'protected', 'public', 'return', 'short', 'static', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient', 'true', 'try', 'typeof', 'var', 'void', 'volatile', 'while', 'with', 'yield'];
+                    jsKeywords.forEach(keyword => {
+                        const regex = new RegExp(`\\b${keyword}\\b`, 'g');
+                        highlighted = highlighted.replace(regex, `<span class="text-purple-400">${keyword}</span>`);
+                    });
+                    
+                    // 字符串
+                    highlighted = highlighted.replace(/"((?:\\"|[^"])*)"/g, '<span class="text-green-400">"$1"</span>');
+                    highlighted = highlighted.replace(/'((?:\\'|[^'])*)'/g, '<span class="text-green-400">\'$1\'</span>');
+                    highlighted = highlighted.replace(/`((?:\\`|[^`])*)`/g, '<span class="text-green-400">`$1`</span>');
+                    
+                    // 注释
+                    highlighted = highlighted.replace(/\/\*((?:.|\n)*?)\*\//g, '<span class="text-gray-500">/*$1*/</span>');
+                    highlighted = highlighted.replace(/\/\/.*$/gm, '<span class="text-gray-500">$&</span>');
+                    break;
+                    
+                case 'json':
+                    // 键
+                    highlighted = highlighted.replace(/"((?:\\"|[^"])*)":/g, '<span class="text-purple-400">"$1"</span>:');
+                    
+                    // 字符串值
+                    highlighted = highlighted.replace(/:\s*"((?:\\"|[^"])*)"/g, ': <span class="text-green-400">"$1"</span>');
+                    
+                    // 数字
+                    highlighted = highlighted.replace(/:\s*(\d+(?:\.\d+)?)/g, ': <span class="text-blue-400">$1</span>');
+                    
+                    // 布尔值和null
+                    highlighted = highlighted.replace(/\b(true|false|null)\b/g, '<span class="text-yellow-400">$1</span>');
+                    break;
+                    
+                case 'html':
+                    // 标签
+                    highlighted = highlighted.replace(/(&lt;\/?[^&]+&gt;)/g, '<span class="text-purple-400">$1</span>');
+                    
+                    // 属性
+                    highlighted = highlighted.replace(/(\w+)=/g, '<span class="text-blue-400">$1</span>=');
+                    
+                    // 字符串值
+                    highlighted = highlighted.replace(/="((?:\\"|[^"])*)"/g, '=<span class="text-green-400">"$1"</span>');
+                    
+                    // 注释
+                    highlighted = highlighted.replace(/(&lt;!--(?:.|\n)*?--&gt;)/g, '<span class="text-gray-500">$1</span>');
+                    break;
+                    
+                case 'css':
+                    // 选择器
+                    highlighted = highlighted.replace(/^([^{]+)/gm, '<span class="text-purple-400">$1</span>');
+                    
+                    // 属性
+                    highlighted = highlighted.replace(/([\w-]+):/g, '<span class="text-blue-400">$1</span>:');
+                    
+                    // 值
+                    highlighted = highlighted.replace(/:\s*([^;]+);/g, ': <span class="text-green-400">$1</span>;');
+                    
+                    // 字符串
+                    highlighted = highlighted.replace(/"((?:\\"|[^"])*)"/g, '<span class="text-yellow-400">"$1"</span>');
+                    highlighted = highlighted.replace(/'((?:\\'|[^'])*)'/g, '<span class="text-yellow-400">\'$1\'</span>');
+                    
+                    // 注释
+                    highlighted = highlighted.replace(/\/\*((?:.|\n)*?)\*\//g, '<span class="text-gray-500">/*$1*/</span>');
+                    break;
+            }
+            
+            return highlighted;
+        }
+
+        // 翻译当前文件
+        function translateCurrentFile() {
+            if (!appState.currentFile || !appState.originalContent) return;
+            
+            showStatus('正在翻译...', 'info');
+            
+            const fileType = getFileType(appState.currentFile.name);
+            const pattern = patterns[fileType] || patterns.js;
+            
+            // 模拟翻译过程（实际应用中可以调用翻译API）
+            setTimeout(() => {
+                let translated = appState.originalContent;
+                
+                // 翻译字符串
+                if (pattern.strings) {
+                    pattern.strings.forEach(regex => {
+                        translated = translated.replace(regex, (match, content) => {
+                            // 跳过空字符串或纯数字/代码的字符串
+                            if (!content || /^\s*$/.test(content) || /^[\d\s\.,;:\-\+\*\/\(\)\[\]\{\}]+$/.test(content)) {
+                                return match;
+                            }
+                            
+                            // 模拟翻译结果（实际应用中这里应该调用翻译API）
+                            const translatedContent = translateText(content);
+                            
+                            // 保留原始的引号或分隔符
+                            return match.replace(content, translatedContent);
+                        });
+                    });
+                }
+                
+                // 翻译注释
+                if (pattern.comments) {
+                    pattern.comments.forEach(regex => {
+                        translated = translated.replace(regex, (match, content) => {
+                            // 跳过空注释
+                            if (!content || /^\s*$/.test(content)) {
+                                return match;
+                            }
+                            
+                            // 模拟翻译结果
+                            const translatedContent = translateText(content);
+                            
+                            // 保留原始的注释标记
+                            return match.replace(content, translatedContent);
+                        });
+                    });
+                }
+                
+                appState.translatedContent = translated;
+                updateEditorContent();
+                showStatus('翻译完成', 'success');
+            }, 500); // 模拟翻译延迟
+        }
+
+        // 模拟翻译文本（实际应用中应该调用翻译API）
+        function translateText(text) {
+            // 这是一个非常简单的模拟翻译，实际应用中应该使用翻译API
+            const translations = {
+                'Hello': '你好',
+                'World': '世界',
+                'Server': '服务器',
+                'Client': '客户端',
+                'Player': '玩家',
+                'Vehicle': '载具',
+                'Weapon': '武器',
+                'Mission': '任务',
+                'Event': '事件',
+                'Function': '函数',
+                'Variable': '变量',
+                'Config': '配置',
+                'Setting': '设置',
+                'Error': '错误',
+                'Warning': '警告',
+                'Info': '信息',
+                'Debug': '调试',
+                'Enable': '启用',
+                'Disable': '禁用',
+                'True': '真',
+                'False': '假',
+                'Nil': '空',
+                'Table': '表',
+                'String': '字符串',
+                'Number': '数字',
+                'Boolean': '布尔值',
+                'Thread': '线程',
+                'Userdata': '用户数据',
+                'Metatable': '元表',
+                'Coroutine': '协程',
+                'Module': '模块',
+                'Export': '导出',
+                'Import': '导入',
+                'Local': '局部',
+                'Global': '全局',
+                'If': '如果',
+                'Then': '那么',
+                'Else': '否则',
+                'Elseif': '否则如果',
+                'End': '结束',
+                'For': '循环',
+                'While': '当',
+                'Repeat': '重复',
+                'Until': '直到',
+                'Do': '做',
+                'Function': '函数',
+                'Return': '返回',
+                'Break': '中断',
+                'Continue': '继续',
+                'And': '与',
+                'Or': '或',
+                'Not': '非',
+                'In': '在',
+                'Of': '的',
+                'With': '用',
+                'By': '通过',
+                'To': '到',
+                'From': '从',
+                'At': '在',
+                'On': '上',
+                'Off': '关',
+                'Up': '上',
+                'Down': '下',
+                'Left': '左',
+                'Right': '右',
+                'Forward': '前',
+                'Backward': '后',
+                'Create': '创建',
+                'Destroy': '销毁',
+                'Add': '添加',
+                'Remove': '移除',
+                'Get': '获取',
+                'Set': '设置',
+                'Update': '更新',
+                'Load': '加载',
+                'Save': '保存',
+                'Start': '开始',
+                'Stop': '停止',
+                'Pause': '暂停',
+                'Resume': '恢复',
+                'Reset': '重置',
+                'Clear': '清除',
+                'Find': '查找',
+                'Search': '搜索',
+                'Sort': '排序',
+                'Filter': '筛选',
+                'Map': '映射',
+                'Reduce': '归约',
+                'Each': '每个',
+                'Some': '一些',
+                'Every': '每个',
+                'Index': '索引',
+                'Length': '长度',
+                'Size': '大小',
+                'Count': '计数',
+                'Max': '最大',
+                'Min': '最小',
+                'Sum': '总和',
+                'Average': '平均',
+                'Total': '总计',
+                'Value': '值',
+                'Key': '键',
+                'Name': '名称',
+                'ID': 'ID',
+                'Type': '类型',
+                'Class': '类',
+                'Object': '对象',
+                'Instance': '实例',
+                'Static': '静态',
+                'Dynamic': '动态',
+                'Public': '公共',
+                'Private': '私有',
+                'Protected': '保护',
+                'Abstract': '抽象',
+                'Virtual': '虚拟',
+                'Override': '重写',
+                'Inherit': '继承',
+                'Implement': '实现',
+                'Interface': '接口',
+                'Extend': '扩展',
+                'Require': '需要',
+                'Include': '包含',
+                'Define': '定义',
+                'Declare': '声明',
+                'Initialize': '初始化',
+                'Finalize': '终结',
+                'Constructor': '构造函数',
+                'Destructor': '析构函数',
+                'Method': '方法',
+                'Property': '属性',
+                'Field': '字段',
+                'Parameter': '参数',
+                'Argument': '参数',
+                'Return': '返回',
+                'Throw': '抛出',
+                'Catch': '捕获',
+                'Try': '尝试',
+                'Finally': '最终',
+                'Exception': '异常',
+                'Error': '错误',
+                'Warning': '警告',
+                'Info': '信息',
+                'Debug': '调试',
+                'Log': '日志',
+                'Trace': '跟踪',
+                'Assert': '断言',
+                'Test': '测试',
+                'Validate': '验证',
+                'Check': '检查',
+                'Verify': '验证',
+                'Confirm': '确认',
+                'Prompt': '提示',
+                'Input': '输入',
+                'Output': '输出',
+                'Display': '显示',
+                'Print': '打印',
+                'Write': '写入',
+                'Read': '读取',
+                'Parse': '解析',
+                'Format': '格式化',
+                'Serialize': '序列化',
+                'Deserialize': '反序列化',
+                'Encode': '编码',
+                'Decode': '解码',
+                'Compress': '压缩',
+                'Decompress': '解压缩',
+                'Encrypt': '加密',
+                'Decrypt': '解密',
+                'Hash': '哈希',
+                'Sign': '签名',
+                'Verify': '验证',
+                'Authenticate': '认证',
+                'Authorize': '授权',
+                'Login': '登录',
+                'Logout': '登出',
+                'Register': '注册',
+                'Unregister': '注销',
+                'Subscribe': '订阅',
+                'Unsubscribe': '取消订阅',
+                'Connect': '连接',
+                'Disconnect': '断开连接',
+                'Send': '发送',
+                'Receive': '接收',
+                'Request': '请求',
+                'Response': '响应',
+                'Callback': '回调',
+                'Promise': '承诺',
+                'Async': '异步',
+                'Await': '等待',
+                'Sync': '同步',
+                'Thread': '线程',
+                'Process': '进程',
+                'Task': '任务',
+                'Job': '作业',
+                'Queue': '队列',
+                'Stack': '栈',
+                'Heap': '堆',
+                'Buffer': '缓冲区',
+                'Stream': '流',
+                'Pipe': '管道',
+                'Socket': '套接字',
+                'Port': '端口',
+                'Address': '地址',
+                'Host': '主机',
+                'Domain': '域名',
+                'URL': 'URL',
+                'URI': 'URI',
+                'Path': '路径',
+                'File': '文件',
+                'Directory': '目录',
+                'Folder': '文件夹',
+                'Drive': '驱动器',
+                'Volume': '卷',
+                'Mount': '挂载',
+                'Unmount': '卸载',
+                'Open': '打开',
+                'Close': '关闭',
+                'Save': '保存',
+                'Load': '加载',
+                'Import': '导入',
+                'Export': '导出',
+                'Backup': '备份',
+                'Restore': '恢复',
+                'Delete': '删除',
+                'Remove': '移除',
+                'Copy': '复制',
+                'Paste': '粘贴',
+                'Cut': '剪切',
+                'Move': '移动',
+                'Rename': '重命名',
+                'Create': '创建',
+                'Make': '制作',
+                'Build': '构建',
+                'Compile': '编译',
+                'Interpret': '解释',
+                'Execute': '执行',
+                'Run': '运行',
+                'Debug': '调试',
+                'Profile': '分析',
+                'Optimize': '优化',
+                'Minify': '压缩',
+                'Obfuscate': '混淆',
+                'Deobfuscate': '反混淆',
+                'Reverse': '反转',
+                'Engine': '引擎',
+                'Framework': '框架',
+                'Library': '库',
+                'Module': '模块',
+                'Package': '包',
+                'Dependency': '依赖',
+                'Version': '版本',
+                'Release': '发布',
+                'Update': '更新',
+                'Patch': '补丁',
+                'Fix': '修复',
+                'Bug': 'bug',
+                'Issue': '问题',
+                'Feature': '功能',
+                'Enhancement': '增强',
+                'Improvement': '改进',
+                'Change': '更改',
+                'Break': '破坏',
+                'Deprecate': '弃用',
+                'Remove': '移除',
+                'Add': '添加',
+                'Modify': '修改',
+                'Update': '更新',
+                'Refactor': '重构',
+                'Rewrite': '重写',
+                'Review': '审查',
+                'Test': '测试',
+                'Unit': '单元',
+                'Integration': '集成',
+                'System': '系统',
+                'Acceptance': '验收',
+                'Performance': '性能',
+                'Load': '负载',
+                'Stress': '压力',
+                'Security': '安全',
+                'Penetration': '渗透',
+                'Vulnerability': '漏洞',
+                'Risk': '风险',
+                'Threat': '威胁',
+                'Attack': '攻击',
+                'Defense': '防御',
+                'Firewall': '防火墙',
+                'Antivirus': '杀毒软件',
+                'Encryption': '加密',
+                'Decryption': '解密',
+                'Key': '密钥',
+                'Certificate': '证书',
+                'Authentication': '认证',
+                'Authorization': '授权',
+                'Access': '访问',
+                'Permission': '权限',
+                'Role': '角色',
+                'User': '用户',
+                'Group': '组',
+                'Admin': '管理员',
+                'Moderator': '版主',
+                'Guest': '访客',
+                'Banned': '封禁',
+                'Muted': '禁言',
+                'Kicked': '踢出',
+                'Banned': '封禁',
+                'IP': 'IP',
+                'MAC': 'MAC',
+                'VPN': 'VPN',
+                'Proxy': '代理',
+                'Tor': 'Tor',
+                'Bot': '机器人',
+                'Spam': '垃圾信息',
+                'Scam': '诈骗',
+                'Hack': '黑客',
+                'Crack': '破解',
+                'Cheat': '作弊',
+                'Exploit': '利用',
+                'Glitch': '故障',
+                'Bug': 'bug',
+                'Error': '错误',
+                'Crash': '崩溃',
+                'Freeze': '冻结',
+                'Lag': '延迟',
+                'Latency': '延迟',
+                'Ping': 'Ping',
+                'Packet': '数据包',
+                'Loss': '丢失',
+                'Jitter': '抖动',
+                'Bandwidth': '带宽',
+                'Throughput': '吞吐量',
+                'Download': '下载',
+                'Upload': '上传',
+                'Speed': '速度',
+                'Rate': '速率',
+                'Limit': '限制',
+                'Cap': '上限',
+                'Throttle': '节流',
+                'Priority': '优先级',
+                'QoS': '服务质量',
+                'Network': '网络',
+                'Internet': '互联网',
+                'Intranet': '内网',
+                'Extranet': '外网',
+                'LAN': '局域网',
+                'WAN': '广域网',
+                'MAN': '城域网',
+                'VPN': '虚拟专用网络',
+                'DNS': '域名系统',
+                'DHCP': '动态主机配置协议',
+                'HTTP': '超文本传输协议',
+                'HTTPS': '安全超文本传输协议',
+                'FTP': '文件传输协议',
+                'SFTP': '安全文件传输协议',
+                'SSH': '安全外壳协议',
+                'TLS': '传输层安全',
+                'SSL': '安全套接层',
+                'TCP': '传输控制协议',
+                'UDP': '用户数据报协议',
+                'IP': '互联网协议',
+                'IPv4': '互联网协议版本4',
+                'IPv6': '互联网协议版本6',
+                'ICMP': '互联网控制消息协议',
+                'ARP': '地址解析协议',
+                'RARP': '反向地址解析协议',
+                'OSI': '开放系统互连',
+                'ISO': '国际标准化组织',
+                'TCP/IP': '传输控制协议/互联网协议',
+                'Model': '模型',
+                'Layer': '层',
+                'Physical': '物理',
+                'Data Link': '数据链路',
+                'Network': '网络',
+                'Transport': '传输',
+                'Session': '会话',
+                'Presentation': '表示',
+                'Application': '应用',
+                'Protocol': '协议',
+                'Standard': '标准',
+                'Specification': '规范',
+                'RFC': '请求评论',
+                'IEEE': '电气电子工程师学会',
+                'ISO': '国际标准化组织',
+                'ANSI': '美国国家标准学会',
+                'ITU': '国际电信联盟',
+                'ETSI': '欧洲电信标准协会',
+                'W3C': '万维网联盟',
+                'IETF': '互联网工程任务组',
+                'ICANN': '互联网名称与数字地址分配机构',
+                'Registrar': '注册商',
+                'Registry': '注册局',
+                'Registrant': '注册人',
+                'Domain': '域名',
+                'TLD': '顶级域名',
+                'SLD': '二级域名',
+                'CCD': '三级域名',
+                'gTLD': '通用顶级域名',
+                'ccTLD': '国家和地区顶级域名',
+                'IDN': '国际化域名',
+                'Punycode': 'Punycode编码',
+                'DNSSEC': '域名系统安全扩展',
+                'WHOIS': 'WHOIS协议',
+                'IP': 'IP地址',
+                'Address': '地址',
+                'Subnet': '子网',
+                'Mask': '掩码',
+                'CIDR': '无类域间路由',
+                'NAT': '网络地址转换',
+                'PAT': '端口地址转换',
+                'DMZ': '隔离区',
+                'Firewall': '防火墙',
+                'Proxy': '代理',
+                'Gateway': '网关',
+                'Router': '路由器',
+                'Switch': '交换机',
+                'Hub': '集线器',
+                'Bridge': '网桥',
+                'Repeater': '中继器',
+                'Access Point': '接入点',
+                'NIC': '网络接口卡',
+                'MAC': '媒体访问控制',
+                'Ethernet': '以太网',
+                'Wi-Fi': '无线保真',
+                'Bluetooth': '蓝牙',
+                'Zigbee': '紫蜂',
+                'NFC': '近场通信',
+                'RFID': '射频识别',
+                'USB': '通用串行总线',
+                'Thunderbolt': '雷电接口',
+                'HDMI': '高清多媒体接口',
+                'DisplayPort': '显示端口',
+                'VGA': '视频图形阵列',
+                'DVI': '数字视频接口',
+                'SATA': '串行高级技术附件',
+                'SAS': '串行连接SCSI',
+                'PCI': '外设组件互连',
+                'PCIe': 'PCI Express',
+                'ISA': '工业标准架构',
+                'EISA': '扩展工业标准架构',
+                'MCA': '微通道架构',
+                'AGP': '加速图形端口',
+                'CPU': '中央处理器',
+                'GPU': '图形处理器',
+                'APU': '加速处理单元',
+                'TPU': '张量处理单元',
+                'NPU': '神经网络处理单元',
+                'RAM': '随机存取存储器',
+                'ROM': '只读存储器',
+                'Cache': '缓存',
+                'L1': '一级缓存',
+                'L2': '二级缓存',
+                'L3': '三级缓存',
+                'DRAM': '动态随机存取存储器',
+                'SRAM': '静态随机存取存储器',
+                'SDRAM': '同步动态随机存取存储器',
+                'DDR': '双倍数据率',
+                'DDR2': 'DDR2',
+                'DDR3': 'DDR3',
+                'DDR4': 'DDR4',
+                'DDR5': 'DDR5',
+                'SSD': '固态硬盘',
+                'HDD': '硬盘驱动器',
+                'NVMe': '非易失性内存主机控制器接口规范',
+                'M.2': 'M.2接口',
+                'U.2': 'U.2接口',
+                'PCIe': 'PCI Express',
+                'SATA': '串行高级技术附件',
+                'PATA': '并行高级技术附件',
+                'IDE': '集成驱动器电子',
+                'SCSI': '小型计算机系统接口',
+                'FC': '光纤通道',
+                'HBA': '主机总线适配器',
+                'RAID': '独立磁盘冗余阵列',
+                '0': '0级',
+                '1': '1级',
+                '5': '5级',
+                '6': '6级',
+                '10': '10级',
+                '0+1': '0+1级',
+                'JBOD': '简单磁盘捆绑',
+                'NAS': '网络附加存储',
+                'SAN': '存储区域网络',
+                'DAS': '直接附加存储',
+                'CD': '光盘',
+                'DVD': '数字多功能光盘',
+                'BD': '蓝光光盘',
+                'USB': '通用串行总线',
+                'Flash Drive': '闪存驱动器',
+                'Memory Card': '存储卡',
+                'SD': '安全数字',
+                'microSD': '微型SD',
+                'CF': 'CompactFlash',
+                'MMC': '多媒体卡',
+                'xD': 'xD图像卡',
+                'SmartMedia': '智能媒体卡',
+                'Memory Stick': '记忆棒',
+                'Optical': '光学',
+                'Magnetic': '磁性',
+                'Flash': '闪存',
+                'NAND': 'NAND闪存',
+                'NOR': 'NOR闪存',
+                'EEPROM': '电可擦可编程只读存储器',
+                'PROM': '可编程只读存储器',
+                'EPROM': '可擦可编程只读存储器',
+                'Mask ROM': '掩膜只读存储器',
+                'Firmware': '固件',
+                'BIOS': '基本输入输出系统',
+                'UEFI': '统一可扩展固件接口',
+                'Boot': '启动',
+                'Reboot': '重启',
+                'Shutdown': '关机',
+                'Hibernate': '休眠',
+                'Sleep': '睡眠',
+                'Wake': '唤醒',
+                'Power': '电源',
+                'Voltage': '电压',
+                'Current': '电流',
+                'Power Supply': '电源供应器',
+                'UPS': '不间断电源',
+                'Surge Protector': '电涌保护器',
+                'Battery': '电池',
+                'AC': '交流电',
+                'DC': '直流电',
+                'Adapter': '适配器',
+                'Charger': '充电器',
+                'Connector': '连接器',
+                'Port': '端口',
+                'Jack': '插孔',
+                'Plug': '插头',
+                'Socket': '插座',
+                'Cable': '电缆',
+                'Wire': '电线',
+                'Fiber': '光纤',
+                'Coaxial': '同轴电缆',
+                'Twisted Pair': '双绞线',
+                'UTP': '非屏蔽双绞线',
+                'STP': '屏蔽双绞线',
+                'Cat5': '5类线',
+                'Cat5e': '超5类线',
+                'Cat6': '6类线',
+                'Cat6a': '超6类线',
+                'Cat7': '7类线',
+                'RJ45': 'RJ45连接器',
+                'RJ11': 'RJ11连接器',
+                'BNC': 'BNC连接器',
+                'F-Type': 'F型连接器',
+                'USB-A': 'USB-A接口',
+                'USB-B': 'USB-B接口',
+                'USB-C': 'USB-C接口',
+                'Lightning': '闪电接口',
+                '3.5mm': '3.5毫米接口',
+                '2.5mm': '2.5毫米接口',
+                'XLR': 'XLR接口',
+                'RCA': 'RCA接口',
+                'HDMI': '高清多媒体接口',
+                'DisplayPort': '显示端口',
+                'VGA': '视频图形阵列',
+                'DVI': '数字视频接口',
+                'S-Video': 'S端子',
+                'Composite': '复合视频',
+                'Component': '分量视频',
+                'Audio': '音频',
+                'Video': '视频',
+                'Analog': '模拟',
+                'Digital': '数字',
+                'Signal': '信号',
+                'Noise': '噪声',
+                'Interference': '干扰',
+                'Attenuation': '衰减',
+                'Amplification': '放大',
+                'Gain': '增益',
+                'Loss': '损耗',
+                'Bandwidth': '带宽',
+                'Frequency': '频率',
+                'Hertz': '赫兹',
+                'Kilohertz': '千赫兹',
+                'Megahertz': '兆赫兹',
+                'Gigahertz': '吉赫兹',
+                'Wavelength': '波长',
+                'Amplitude': '振幅',
+                'Phase': '相位',
+                'Sine Wave': '正弦波',
+                'Square Wave': '方波',
+                'Triangle Wave': '三角波',
+                'Sawtooth Wave': '锯齿波',
+                'Modulation': '调制',
+                'Demodulation': '解调',
+                'AM': '调幅',
+                'FM': '调频',
+                'PM': '调相',
+                'Pulse': '脉冲',
+                'PWM': '脉冲宽度调制',
+                'PCM': '脉冲编码调制',
+                'Sampling': '采样',
+                'Sample Rate': '采样率',
+                'Bit Depth': '位深度',
+                'Bit Rate': '比特率',
+                'Baud Rate': '波特率',
+                'Resolution': '分辨率',
+                'Pixel': '像素',
+                'DPI': '每英寸点数',
+                'PPI': '每英寸像素数',
+                'Aspect Ratio': '宽高比',
+                'Frame Rate': '帧率',
+                'FPS': '每秒帧数',
+                'Hz': '赫兹',
+                'Refresh Rate': '刷新率',
+                'Latency': '延迟',
+                'Response Time': '响应时间',
+                'Input Lag': '输入延迟',
+                'Ghosting': '鬼影',
+                'Tearing': '画面撕裂',
+                'Stuttering': '卡顿',
+                'Artifacts': '伪影',
+                'Compression': '压缩',
+                'Lossless': '无损',
+                'Lossy': '有损',
+                'Codec': '编解码器',
+                'Encoder': '编码器',
+                'Decoder': '解码器',
+                'H.264': 'H.264编码',
+                'H.265': 'H.265编码',
+                'VP8': 'VP8编码',
+                'VP9': 'VP9编码',
+                'AV1': 'AV1编码',
+                'MPEG': '运动图像专家组',
+                'MP4': 'MP4格式',
+                'WebM': 'WebM格式',
+                'MKV': 'MKV格式',
+                'AVI': 'AVI格式',
+                'MOV': 'MOV格式',
+                'FLV': 'FLV格式',
+                'WMV': 'WMV格式',
+                'MP3': 'MP3格式',
+                'AAC': 'AAC格式',
+                'FLAC': 'FLAC格式',
+                'WAV': 'WAV格式',
+                'OGG': 'OGG格式',
+                'Vorbis': 'Vorbis格式',
+                'Opus': 'Opus格式',
+                'Speech': '语音',
+                'Music': '音乐',
+                'Sound': '声音',
+                'Noise': '噪声',
+                'Volume': '音量',
+                'Loudness': '响度',
+                'Decibel': '分贝',
+                'dB': '分贝',
+                'Gain': '增益',
+                'Attenuation': '衰减',
+                'Equalizer': '均衡器',
+                'EQ': '均衡器',
+                'Bass': '低音',
+                'Treble': '高音',
+                'Mid': '中音',
+                'Frequency Response': '频率响应',
+                'Crossover': '分频器',
+                'Amplifier': '放大器',
+                'Receiver': '接收器',
+                'Speaker': '扬声器',
+                'Headphone': '耳机',
+                'Microphone': '麦克风',
+                'Mic': '麦克风',
+                'Line In': '线路输入',
+                'Line Out': '线路输出',
+                'Aux': '辅助',
+                'USB Audio': 'USB音频',
+                'Bluetooth Audio': '蓝牙音频',
+                'NFC': '近场通信',
+                'AirPlay': 'AirPlay',
+                'Chromecast': 'Chromecast',
+                'DLNA': '数字生活网络联盟',
+                'Streaming': '流媒体',
+                'Cast': '投射',
+                'Mirror': '镜像',
+                'Screen': '屏幕',
+                'Display': '显示器',
+                'Monitor': '监视器',
+                'TV': '电视',
+                'Projector': '投影仪',
+                'Panel': '面板',
+                'LCD': '液晶显示器',
+                'LED': '发光二极管',
+                'OLED': '有机发光二极管',
+                'QLED': '量子点发光二极管',
+                'MicroLED': '微型发光二极管',
+                'CRT': '阴极射线管',
+                'Plasma': '等离子体',
+                'Refresh Rate': '刷新率',
+                'Hz': '赫兹',
+                'Resolution': '分辨率',
+                'HD': '高清',
+                'Full HD': '全高清',
+                '1080p': '1080p',
+                '4K': '4K',
+                'Ultra HD': '超高清',
+                '8K': '8K',
+                'HDR': '高动态范围',
+                'Dolby Vision': '杜比视界',
+                'HDR10': 'HDR10',
+                'HDR10+': 'HDR10+',
+                'HLG': '混合对数伽马',
+                'Color Depth': '色深',
+                'Bit': '位',
+                '8-bit': '8位',
+                '10-bit': '10位',
+                '12-bit': '12位',
+                'Color Gamut': '色域',
+                'sRGB': 'sRGB色域',
+                'DCI-P3': 'DCI-P3色域',
+                'Adobe RGB': 'Adobe RGB色域',
+                'Color Space': '色彩空间',
+                'White Point': '白点',
+                'Gamma': '伽马',
+                'Calibration': '校准',
+                'Calibrator': '校准器',
+                'ICC Profile': 'ICC配置文件',
+                'sRGB': 'sRGB',
+                'Adobe RGB': 'Adobe RGB',
+                'ProPhoto RGB': 'ProPhoto RGB',
+                'CMYK': '青色、品红色、黄色、黑色',
+                'RGB': '红色、绿色、蓝色',
+                'HSL': '色相、饱和度、亮度',
+                'HSV': '色相、饱和度、明度',
+                'HEX': '十六进制',
+                'Color Code': '颜色代码',
+                'Gradient': '渐变',
+                'Solid': '纯色',
+                'Pattern': '图案',
+                'Texture': '纹理',
+                'Background': '背景',
+                'Foreground': '前景',
+                'Fill': '填充',
+                'Stroke': '描边',
+                'Outline': '轮廓',
+                'Shadow': '阴影',
+                'Glow': '发光',
+                'Blur': '模糊',
+                'Opacity': '不透明度',
+                'Transparency': '透明度',
+                'Layer': '图层',
+                'Mask': '蒙版',
+                'Filter': '滤镜',
+                'Effect': '效果',
+                'Transformation': '变换',
+                'Scale': '缩放',
+                'Rotate': '旋转',
+                'Flip': '翻转',
+                'Crop': '裁剪',
+                'Resize': '调整大小',
+                'Align': '对齐',
+                'Distribute': '分布',
+                'Group': '组',
+                'Ungroup': '取消组',
+                'Lock': '锁定',
+                'Unlock': '解锁',
+                'Hide': '隐藏',
+                'Show': '显示',
+                'Select': '选择',
+                'Deselect': '取消选择',
+                'All': '全部',
+                'None': '无',
+                'Invert': '反选',
+                'Feather': '羽化',
+                'Smooth': '平滑',
+                'Sharpen': '锐化',
+                'Soft': '柔和',
+                'Hard': '锐利',
+                'Round': '圆形',
+                'Square': '方形',
+                'Rectangle': '矩形',
+                'Ellipse': '椭圆',
+                'Circle': '圆形',
+                'Triangle': '三角形',
+                'Polygon': '多边形',
+                'Star': '星形',
+                'Line': '线条',
+                'Curve': '曲线',
+                'Path': '路径',
+                'Bezier': '贝塞尔曲线',
+                'Anchor Point': '锚点',
+                'Control Point': '控制点',
+                'Handle': '手柄',
+                'Segment': '线段',
+                'Stroke Weight': '描边粗细',
+                'Cap': '端点',
+                'Join': '连接',
+                'Miter': '斜接',
+                'Round': '圆形',
+                'Bevel': '斜角',
+                'Dash': '虚线',
+                'Gap': '间隙',
+                'Pattern': '图案',
+                'Gradient': '渐变',
+                'Linear': '线性',
+                'Radial': '径向',
+                'Angular': '角度',
+                'Reflected': '反射',
+                'Diamond': '菱形',
+                'Color Stop': '色标',
+                'Opacity Stop': '不透明度停止点',
+                'Blend Mode': '混合模式',
+                'Normal': '正常',
+                'Multiply': '正片叠底',
+                'Screen': '滤色',
+                'Overlay': '叠加',
+                'Soft Light': '柔光',
+                'Hard Light': '强光',
+                'Difference': '差值',
+                'Exclusion': '排除',
+                'Hue': '色相',
+                'Saturation': '饱和度',
+                'Color': '颜色',
+                'Luminosity': '明度',
+                'Lighten': '变亮',
+                'Darken': '变暗',
+                'Add': '相加',
+                'Subtract': '相减',
+                'Divide': '划分',
+                'Average': '平均',
+                'Pin Light': '点光',
+                'Vivid Light': '实色混合',
+                'Linear Dodge': '线性减淡',
+                'Linear Burn': '线性加深',
+                'Linear Light': '线性光',
+                'Hard Mix': '实色混合',
+                'Pass Through': '穿透',
+                'Isolate': '隔离',
+                'Knockout': '挖空',
+                'Composite': '合成',
+                'Alpha Channel': 'Alpha通道',
+                'RGB Channel': 'RGB通道',
+                'Red Channel': '红色通道',
+                'Green Channel': '绿色通道',
+                'Blue Channel': '蓝色通道',
+                'Luminance Channel': '亮度通道',
+                'Color Channel': '颜色通道',
+                'Mask Channel': '蒙版通道',
+                'Spot Channel': '专色通道',
+                'Channel Mixer': '通道混合器',
+                'Curves': '曲线',
+                'Levels': '色阶',
+                'Brightness': '亮度',
+                'Contrast': '对比度',
+                'Exposure': '曝光',
+                'Highlights': '高光',
+                'Shadows': '阴影',
+                'Whites': '白色',
+                'Blacks': '黑色',
+                'Clarity': '清晰度',
+                'Vibrance': '自然饱和度',
+                'Saturation': '饱和度',
+                'Hue': '色相',
+                'Color Balance': '色彩平衡',
+                'Selective Color': '可选颜色',
+                'Black & White': '黑白',
+                'Grayscale': '灰度',
+                'Sepia': '棕褐色',
+                'Invert': '反相',
+                'Threshold': '阈值',
+                'Posterize': '色调分离',
+                'Gradient Map': '渐变映射',
+                'Photo Filter': '照片滤镜',
+                'Channel Mixer': '通道混合器',
+                'Color Lookup': '颜色查找',
+                'LUT': '查找表',
+                'Preset': '预设',
+                'Custom': '自定义',
+                'Default': '默认',
+                'Reset': '重置',
+                'Save': '保存',
+                'Load': '加载',
+                'Export': '导出',
+                'Import': '导入',
+                'Share': '分享',
+                'Print': '打印',
+                'Preview': '预览',
+                'Render': '渲染',
+                'Export As': '导出为',
+                'Save As': '另存为',
+                'Save For Web': '存储为Web所用格式',
+                'Optimized': '优化',
+                'Quality': '质量',
+                'Compression': '压缩',
+                'Format': '格式',
+                'JPEG': 'JPEG格式',
+                'PNG': 'PNG格式',
+                'GIF': 'GIF格式',
+                'WebP': 'WebP格式',
+                'SVG': 'SVG格式',
+                'PDF': 'PDF格式',
+                'EPS': 'EPS格式',
+                'PSD': 'PSD格式',
+                'AI': 'AI格式',
+                'XD': 'XD格式',
+                'SKETCH': 'SKETCH格式',
+                'Figma': 'Figma格式',
+                'Design': '设计',
+                'Layout': '布局',
+                'Grid': '网格',
+                'Guide': '参考线',
+                'Ruler': '标尺',
+                'Snap': '对齐',
+                'Smart Guides': '智能参考线',
+                'Canvas': '画布',
+                'Artboard': '画板',
+                'Page': '页面',
+                'Master Page': '主页',
+                'Template': '模板',
+                'Preset': '预设',
+                'Custom': '自定义',
+                'Width': '宽度',
+                'Height': '高度',
+                'Size': '大小',
+                'Orientation': '方向',
+                'Portrait': '纵向',
+                'Landscape': '横向',
+                'Unit': '单位',
+                'Pixel': '像素',
+                'Inch': '英寸',
+                'Centimeter': '厘米',
+                'Millimeter': '毫米',
+                'Point': '点',
+                'Pica': '派卡',
+                'Percent': '百分比',
+                'Scale': '比例',
+                'Zoom': '缩放',
+                'Fit': '适应',
+                'Actual Size': '实际大小',
+                'Print Size': '打印大小',
+                'Full Screen': '全屏',
+                'Window': '窗口',
+                'Panel': '面板',
+                'Toolbar': '工具栏',
+                'Menu': '菜单',
+                'Context Menu': '上下文菜单',
+                'Shortcut': '快捷键',
+                'Hotkey': '热键',
+                'Command': '命令',
+                'Action': '动作',
+                'Script': '脚本',
+                'Automation': '自动化',
+                'Batch': '批处理',
+                'Macro': '宏',
+                'Workflow': '工作流',
+                'Timeline': '时间轴',
+                'Keyframe': '关键帧',
+                'Animation': '动画',
+                'Transition': '过渡',
+                'Effect': '效果',
+                'Filter': '滤镜',
+                'Mask': '蒙版',
+                'Track': '轨道',
+                'Layer': '图层',
+                'Composition': '合成',
+                'Sequence': '序列',
+                'Clip': '剪辑',
+                'Footage': '素材',
+                'Asset': '资产',
+                'Library': '库',
+                'Project': '项目',
+                'Scene': '场景',
+                'Shot': '镜头',
+                'Take': '拍摄',
+                'Frame': '帧',
+                'Keyframe': '关键帧',
+                'In Point': '入点',
+                'Out Point': '出点',
+                'Duration': '持续时间',
+                'StartTime': '开始时间',
+                'EndTime': '结束时间',
+                'Current Time': '当前时间',
+                'Timecode': '时间码',
+                'FPS': '每秒帧数',
+                'Play': '播放',
+                'Pause': '暂停',
+                'Stop': '停止',
+                'Rewind': '倒回',
+                'Fast Forward': '快进',
+                'Step Forward': '步进',
+                'Step Backward': '步退',
+                'Loop': '循环',
+                'Scrub': '拖动',
+                'Seek': '定位',
+                'Zoom': '缩放',
+                'Pan': '平移',
+                'Crop': '裁剪',
+                'Trim': '修剪',
+                'Split': '分割',
+                'Join': '连接',
+                'Merge': '合并',
+                'Combine': '组合',
+                'Group': '分组',
+                'Ungroup': '取消分组',
+                'Duplicate': '复制',
+                'Delete': '删除',
+                'Rename': '重命名',
+                'Move': '移动',
+                'Copy': '复制',
+                'Paste': '粘贴',
+                'Cut': '剪切',
+                'Select': '选择',
+                'Deselect': '取消选择',
+                'All': '全部',
+                'None': '无',
+                'Invert': '反选',
+                'Find': '查找',
+                'Replace': '替换',
+                'Search': '搜索',
+                'Filter': '筛选',
+                'Sort': '排序',
+                'Organize': '组织',
+                'Arrange': '排列',
+                'Align': '对齐',
+                'Distribute': '分布',
+                'Stack': '堆叠',
+                'Nesting': '嵌套',
+                'Parent': '父级',
+                'Child': '子级',
+                'Sibling': '同级',
+                'Hierarchy': '层次结构',
+                'Depth': '深度',
+                'Z-Order': 'Z顺序',
+                'Front': '前面',
+                'Back': '后面',
+                'Forward': '向前',
+                'Backward': '向后',
+                'Bring to Front': '置于顶层',
+                'Send to Back': '置于底层',
+                'Bring Forward': '上移一层',
+                'Send Backward': '下移一层',
+                'Lock': '锁定',
+                'Unlock': '解锁',
+                'Hide': '隐藏',
+                'Show': '显示',
+                'Solo': '独奏',
+                'Mute': '静音',
+                'Enable': '启用',
+                'Disable': '禁用',
+                'Activate': '激活',
+                'Deactivate': '停用',
+                'Toggle': '切换',
+                'Bypass': '绕过',
+                'Reset': '重置',
+                'Default': '默认',
+                'Custom': '自定义',
+                'Preset': '预设',
+                'Save': '保存',
+                'Load': '加载',
+                'Import': '导入',
+                'Export': '导出',
+                'Share': '分享',
+                'Collaborate': '协作',
+                'Version': '版本',
+                'History': '历史',
+                'Undo': '撤销',
+                'Redo': '重做',
+                'Snapshot': '快照',
+                'Revert': '还原',
+                'Compare': '比较',
+                'Review': '审阅',
+                'Comment': '评论',
+                'Feedback': '反馈',
+                'Approval': '审批',
+                'Revision': '修订',
+                'Change': '更改',
+                'Update': '更新',
+                'Improvement': '改进',
+                'Fix': '修复',
+                'Bug': 'bug',
+                'Issue': '问题',
+                'Error': '错误',
+                'Warning': '警告',
+                'Info': '信息',
+                'Tip': '提示',
+                'Help': '帮助',
+                'Documentation': '文档',
+                'Tutorial': '教程',
+                'Guide': '指南',
+                'Manual': '手册',
+                'Reference': '参考',
+                'Example': '示例',
+                'Template': '模板',
+                'Best Practice': '最佳实践',
+                'Standard': '标准',
+                'Guideline': '准则',
+                'Rule': '规则',
+                'Policy': '政策',
+                'Procedure': '程序',
+                'Workflow': '工作流',
+                'Process': '流程',
+                'Methodology': '方法论',
+                'Approach': '方法',
+                'Strategy': '策略',
+                'Plan': '计划',
+                'Goal': '目标',
+                'Objective': '目的',
+                'Scope': '范围',
+                'Deliverable': '可交付成果',
+                'Milestone': '里程碑',
+                'Deadline': '截止日期',
+                'Timeline': '时间线',
+                'Schedule': '日程安排',
+                'Resource': '资源',
+                'Budget': '预算',
+                'Cost': '成本',
+                'Expense': '费用',
+                'Investment': '投资',
+                'Return': '回报',
+                'Profit': '利润',
+                'Loss': '损失',
+                'Risk': '风险',
+                'Mitigation': '缓解',
+                'Contingency': '应急',
+                'Issue': '问题',
+                'Change': '变更',
+                'Request': '请求',
+                'Approval': '审批',
+                'Rejection': '拒绝',
+                'Acceptance': '接受',
+                'Sign-off': '签字确认',
+                'Handover': '交接',
+                'Closure': '结束',
+                'Evaluation': '评估',
+                'Assessment': '评估',
+                'Review': '审查',
+                'Audit': '审计',
+                'Inspection': '检查',
+                'Testing': '测试',
+                'Quality': '质量',
+                'Assurance': '保证',
+                'Control': '控制',
+                'Standard': '标准',
+                'Metric': '指标',
+                'KPI': '关键绩效指标',
+                'Measurement': '测量',
+                'Analysis': '分析',
+                'Report': '报告',
+                'Dashboard': '仪表板',
+                'Visualization': '可视化',
+                'Chart': '图表',
+                'Graph': '图形',
+                'Table': '表格',
+                'List': '列表',
+                'Grid': '网格',
+                'Map': '地图',
+                'Diagram': '图表',
+                'Flowchart': '流程图',
+                'Sitemap': '站点地图',
+                'Wireframe': '线框图',
+                'Mockup': '模型',
+                'Prototype': '原型',
+                'Concept': '概念',
+                'Idea': '想法',
+                'Brainstorm': '头脑风暴',
+                'Research': '研究',
+                'Survey': '调查',
+                'Interview': '访谈',
+                'Feedback': '反馈',
+                'User': '用户',
+                'Client': '客户',
+                'Stakeholder': '利益相关者',
+                'Audience': '受众',
+                'Target': '目标',
+                'Demographic': '人口统计',
+                'Persona': '角色',
+                'Scenario': '场景',
+                'Use Case': '用例',
+                'User Story': '用户故事',
+                'Requirement': '需求',
+                'Functional': '功能性',
+                'Non-Functional': '非功能性',
+                'Specification': '规范',
+                'Scope': '范围',
+                'Constraint': '约束',
+                'Assumption': '假设',
+                'Dependency': '依赖',
+                'Risk': '风险',
+                'Issue': '问题',
+                'Change': '变更',
+                'Request': '请求',
+                'Approval': '审批',
+                'Rejection': '拒绝',
+                'Acceptance': '接受',
+                'Sign-off': '签字确认',
+                'Handover': '交接',
+                'Closure': '结束',
+                'Evaluation': '评估',
+                'Assessment': '评估',
+                'Review': '审查',
+                'Audit': '审计',
+                'Inspection': '检查',
+                'Testing': '测试',
+                'Quality': '质量',
+                'Assurance': '保证',
+                'Control': '控制',
+                'Standard': '标准',
+                'Metric': '指标',
+                'KPI': '关键绩效指标',
+                'Measurement': '测量',
+                'Analysis': '分析',
+                'Report': '报告',
+                'Dashboard': '仪表板',
+                'Visualization': '可视化',
+                'Chart': '图表',
+                'Graph': '图形',
+                'Table': '表格',
+                'List': '列表',
+                'Grid': '网格',
+                'Map': '地图',
+                'Diagram': '图表',
+                'Flowchart': '流程图',
+                'Sitemap': '站点地图',
+                'Wireframe': '线框图',
+                'Mockup': '模型',
+                'Prototype': '原型',
+                'Concept': '概念',
+                'Idea': '想法',
+                'Brainstorm': '头脑风暴',
+                'Research': '研究',
+                'Survey': '调查',
+                'Interview': '访谈',
+                'Feedback': '反馈',
+                'User': '用户',
+                'Client': '客户',
+                'Stakeholder': '利益相关者',
+                'Audience': '受众',
+                'Target': '目标',
+                'Demographic': '人口统计',
+                'Persona': '角色',
+                'Scenario': '场景',
+                'Use Case': '用例',
+                'User Story': '用户故事',
+                'Requirement': '需求',
+                'Functional': '功能性',
+                'Non-Functional': '非功能性',
+                'Specification': '规范',
+                'Scope': '范围',
+                'Constraint': '约束',
+                'Assumption': '假设',
+                'Dependency': '依赖'
+            };
+            
+            // 简单的单词替换翻译
+            let translated = text;
+            for (const [english, chinese] of Object.entries(translations)) {
+                // 使用单词边界进行替换，避免部分单词被错误替换
+                const regex = new RegExp(`\\b${english}\\b`, 'gi');
+                translated = translated.replace(regex, chinese);
+            }
+            
+            return translated;
+        }
+
+        // 处理选中的文件
+        function processSelectedFiles() {
+            if (appState.files.length === 0) {
+                showStatus('请先选择文件', 'warning');
+                return;
+            }
+            
+            // 重置处理统计
+            appState.processingStats = {
+                total: appState.files.length,
+                success: 0,
+                failed: 0,
+                errors: []
+            };
+            
+            // 显示进度条
+            elements.progressContainer.classList.remove('hidden');
+            elements.progressBar.style.width = '0%';
+            elements.progressText.textContent = '0%';
+            
+            showStatus('开始批量处理文件...', 'info');
+            
+            // 逐个处理文件
+            let currentIndex = 0;
+            
+            function processNextFile() {
+                if (currentIndex >= appState.files.length) {
+                    // 所有文件处理完成
+                    showProcessingComplete();
+                    return;
+                }
+                
+                const file = appState.files[currentIndex];
+                const fileType = getFileType(file.name);
+                const pattern = patterns[fileType] || patterns.js;
+                
+                showStatus(`正在处理: ${file.name}`, 'info');
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const originalContent = e.target.result;
+                        let translatedContent = originalContent;
+                        
+                        // 翻译字符串
+                        if (pattern.strings) {
+                            pattern.strings.forEach(regex => {
+                                translatedContent = translatedContent.replace(regex, (match, content) => {
+                                    // 跳过空字符串或纯数字/代码的字符串
+                                    if (!content || /^\s*$/.test(content) || /^[\d\s\.,;:\-\+\*\/\(\)\[\]\{\}]+$/.test(content)) {
+                                        return match;
+                                    }
+                                    
+                                    // 模拟翻译结果
+                                    const translatedContent = translateText(content);
+                                    
+                                    // 保留原始的引号或分隔符
+                                    return match.replace(content, translatedContent);
+                                });
+                            });
+                        }
+                        
+                        // 翻译注释
+                        if (pattern.comments) {
+                            pattern.comments.forEach(regex => {
+                                translatedContent = translatedContent.replace(regex, (match, content) => {
+                                    // 跳过空注释
+                                    if (!content || /^\s*$/.test(content)) {
+                                        return match;
+                                    }
+                                    
+                                    // 模拟翻译结果
+                                    const translatedContent = translateText(content);
+                                    
+                                    // 保留原始的注释标记
+                                    return match.replace(content, translatedContent);
+                                });
+                            });
+                        }
+                        
+                        // 保存翻译结果到文件对象
+                        file.translatedContent = translatedContent;
+                        
+                        appState.processingStats.success++;
+                    } catch (error) {
+                        appState.processingStats.failed++;
+                        appState.processingStats.errors.push({
+                            file: file.name,
+                            error: error.message
+                        });
+                    }
+                    
+                    // 更新进度
+                    currentIndex++;
+                    const progress = Math.round((currentIndex / appState.files.length) * 100);
+                    elements.progressBar.style.width = `${progress}%`;
+                    elements.progressText.textContent = `${progress}%`;
+                    elements.fileStats.textContent = `${currentIndex} / ${appState.files.length} 个文件已处理`;
+                    
+                    // 处理下一个文件
+                    setTimeout(processNextFile, 100); // 短暂延迟，避免UI阻塞
+                };
+                
+                reader.onerror = () => {
+                    appState.processingStats.failed++;
+                    appState.processingStats.errors.push({
+                        file: file.name,
+                        error: '文件读取失败'
+                    });
+                    
+                    // 更新进度
+                    currentIndex++;
+                    const progress = Math.round((currentIndex / appState.files.length) * 100);
+                    elements.progressBar.style.width = `${progress}%`;
+                    elements.progressText.textContent = `${progress}%`;
+                    elements.fileStats.textContent = `${currentIndex} / ${appState.files.length} 个文件已处理`;
+                    
+                    // 处理下一个文件
+                    setTimeout(processNextFile, 100);
+                };
+                
+                reader.readAsText(file);
+            }
+            
+            // 开始处理第一个文件
+            processNextFile();
+        }
+
+        // 显示处理完成对话框
+        function showProcessingComplete() {
+            elements.progressContainer.classList.add('hidden');
+            elements.completedCount.textContent = appState.processingStats.total;
+            elements.successCount.textContent = appState.processingStats.success;
+            elements.failedCount.textContent = appState.processingStats.failed;
+            
+            // 显示错误列表（如果有）
+            if (appState.processingStats.errors.length > 0) {
+                elements.errorList.classList.remove('hidden');
+                elements.errorItems.innerHTML = '';
+                
+                appState.processingStats.errors.forEach(error => {
+                    const li = document.createElement('li');
+                    li.textContent = `${error.file}: ${error.error}`;
+                    elements.errorItems.appendChild(li);
+                });
+            } else {
+                elements.errorList.classList.add('hidden');
+            }
+            
+            elements.completeModal.classList.remove('hidden');
+            showStatus(`文件处理完成: ${appState.processingStats.success} 成功, ${appState.processingStats.failed} 失败`, appState.processingStats.failed > 0 ? 'warning' : 'success');
+        }
+
+        // 保存当前文件
+        function saveCurrentFile() {
+            if (!appState.currentFile || !appState.translatedContent) {
+                showStatus('没有可保存的内容', 'warning');
+                return;
+            }
+            
+            const blob = new Blob([appState.translatedContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = appState.currentFile.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showStatus(`已保存文件: ${appState.currentFile.name}`, 'success');
+        }
+
+        // 保存所有文件
+        function saveAllFiles() {
+            if (appState.files.length === 0) {
+                showStatus('没有可保存的文件', 'warning');
+                return;
+            }
+            
+            // 创建一个ZIP文件（模拟）
+            // 实际应用中，应该使用JSZip等库来创建ZIP文件
+            showStatus('正在准备下载所有文件...', 'info');
+            
+            setTimeout(() => {
+                // 逐个下载文件
+                appState.files.forEach((file, index) => {
+                    setTimeout(() => {
+                        if (file.translatedContent) {
+                            const blob = new Blob([file.translatedContent], { type: 'text/plain' });
+                            const url = URL.createObjectURL(blob);
+                            
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = file.name;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                        }
+                        
+                        if (index === appState.files.length - 1) {
+                            showStatus('已下载所有文件', 'success');
+                            elements.completeModal.classList.add('hidden');
+                        }
+                    }, index * 200);
+                });
+            }, 1000);
+        }
+
+        // 还原当前文件
+        function revertCurrentFile() {
+            if (!appState.currentFile) return;
+            
+            appState.translatedContent = appState.originalContent;
+            updateEditorContent();
+            showStatus('已还原为原始内容', 'info');
+        }
+
+        // 处理翻译模式变更
+        function handleTranslationModeChange() {
+            if (!appState.currentFile) return;
+            
+            if (elements.translationMode.value === 'auto') {
+                translateCurrentFile();
+            }
+        }
+
+        // 切换预览模式
+        function togglePreviewMode() {
+            appState.isPreviewMode = !appState.isPreviewMode;
+            
+            if (appState.isPreviewMode) {
+                elements.originalCode.classList.add('hidden');
+                elements.translatedCode.classList.remove('w-1/2');
+                elements.translatedCode.classList.add('w-full');
+                elements.togglePreview.innerHTML = '<i class="fa fa-columns"></i><span>对比模式</span>';
+            } else {
+                elements.originalCode.classList.remove('hidden');
+                elements.translatedCode.classList.remove('w-full');
+                elements.translatedCode.classList.add('w-1/2');
+                elements.togglePreview.innerHTML = '<i class="fa fa-columns"></i><span>预览模式</span>';
+            }
+        }
+
+        // 展开面板
+        function expandPanel(panel) {
+            if (panel === 'original') {
+                if (elements.originalCode.classList.contains('w-full')) {
+                    // 恢复默认布局
+                    elements.originalCode.classList.remove('w-full');
+                    elements.translatedCode.classList.remove('hidden');
+                    elements.originalCode.classList.add('w-1/2');
+                    elements.translatedCode.classList.add('w-1/2');
+                } else {
+                    // 展开原始代码面板
+                    elements.originalCode.classList.remove('w-1/2');
+                    elements.originalCode.classList.add('w-full');
+                    elements.translatedCode.classList.add('hidden');
+                }
+            } else if (panel === 'translated') {
+                if (elements.translatedCode.classList.contains('w-full')) {
+                    // 恢复默认布局
+                    elements.translatedCode.classList.remove('w-full');
+                    elements.originalCode.classList.remove('hidden');
+                    elements.originalCode.classList.add('w-1/2');
+                    elements.translatedCode.classList.add('w-1/2');
+                } else {
+                    // 展开翻译代码面板
+                    elements.translatedCode.classList.remove('w-1/2');
+                    elements.translatedCode.classList.add('w-full');
+                    elements.originalCode.classList.add('hidden');
+                }
+            }
+        }
+
+        // 切换主题
+        function toggleTheme() {
+            appState.isDarkMode = !appState.isDarkMode;
+            
+            if (appState.isDarkMode) {
+                document.body.classList.remove('bg-gray-100', 'text-gray-900');
+                document.body.classList.add('bg-darker', 'text-light');
+                elements.themeToggle.innerHTML = '<i class="fa fa-moon-o"></i>';
+            } else {
+                document.body.classList.remove('bg-darker', 'text-light');
+                document.body.classList.add('bg-gray-100', 'text-gray-900');
+                elements.themeToggle.innerHTML = '<i class="fa fa-sun-o"></i>';
+            }
+        }
+
+        // 过滤文件列表
+        function filterFiles() {
+            const searchTerm = elements.fileSearch.value.toLowerCase();
+            const fileItems = elements.fileList.querySelectorAll('div.flex.items-center.justify-between');
+            
+            fileItems.forEach(item => {
+                const fileName = item.querySelector('span').title.toLowerCase();
+                if (fileName.includes(searchTerm)) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        // 复制到剪贴板
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showStatus('已复制到剪贴板', 'success');
+            }).catch(err => {
+                showStatus('复制失败', 'error');
+                console.error('复制失败:', err);
+            });
+        }
+
+        // 显示状态消息
+        function showStatus(message, type = 'info') {
+            elements.statusMessage.textContent = message;
+            
+            // 清除之前的类
+            elements.statusMessage.classList.remove('text-green-500', 'text-red-500', 'text-yellow-500', 'text-blue-500');
+            
+            // 添加新的类
+            switch (type) {
+                case 'success':
+                    elements.statusMessage.classList.add('text-green-500');
+                    break;
+                case 'error':
+                    elements.statusMessage.classList.add('text-red-500');
+                    break;
+                case 'warning':
+                    elements.statusMessage.classList.add('text-yellow-500');
+                    break;
+                case 'info':
+                default:
+                    elements.statusMessage.classList.add('text-blue-500');
+                    break;
+            }
+        }
+
+        // 更新UI状态
+        function updateUIState() {
+            const hasCurrentFile = appState.currentFile !== null;
+            
+            elements.saveFile.disabled = !hasCurrentFile;
+            elements.revertFile.disabled = !hasCurrentFile;
+            elements.togglePreview.disabled = !hasCurrentFile;
+            
+            if (hasCurrentFile) {
+                elements.saveFile.classList.remove('opacity-50', 'cursor-not-allowed');
+                elements.revertFile.classList.remove('opacity-50', 'cursor-not-allowed');
+                elements.togglePreview.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                elements.saveFile.classList.add('opacity-50', 'cursor-not-allowed');
+                elements.revertFile.classList.add('opacity-50', 'cursor-not-allowed');
+                elements.togglePreview.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        // 处理键盘快捷键
+        function handleKeydown(event) {
+            // Ctrl+S 保存
+            if (event.ctrlKey && event.key === 's') {
+                event.preventDefault();
+                saveCurrentFile();
+            }
+            
+            // Ctrl+Z 还原
+            if (event.ctrlKey && event.key === 'z') {
+                event.preventDefault();
+                revertCurrentFile();
+            }
+            
+            // Ctrl+D 切换预览模式
+            if (event.ctrlKey && event.key === 'd') {
+                event.preventDefault();
+                togglePreviewMode();
+            }
+        }
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
